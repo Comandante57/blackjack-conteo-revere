@@ -163,6 +163,7 @@
       this.renderControls(v);
       this.renderRails(v);
       this.gcCards(v);
+      this.fitStage();
     }
 
     renderTop(v) {
@@ -270,6 +271,22 @@
       // limpiar manos viejas
       const ids = new Set(v.hands.map(h => h.id));
       for (const k of this.handEls.keys()) if (!ids.has(k)) this.handEls.delete(k);
+    }
+
+    /* Si el contenido no cabe en la altura visible (p. ej. celular con barra de Safari),
+       achica las cartas hasta que los botones vuelvan a verse. */
+    fitStage() {
+      const st = this.el.stage;
+      const key = window.innerWidth + 'x' + window.innerHeight + '|' + this.app.settings.mode + '|' + this.app.calc.rounds + '|' + (this.app.game.state === 'betting');
+      if (this._fitKey !== key) { this._fitKey = key; this._fitCw = null; st.style.removeProperty('--cw'); }
+      const over = st.scrollHeight - st.clientHeight;
+      if (over <= 1) return;
+      const cur = this._fitCw || parseFloat(getComputedStyle(st).getPropertyValue('--cw')) ||
+        (this.el.players.querySelector('.card') || {}).offsetWidth || 80;
+      const next = Math.max(38, Math.floor(cur - over / 2.7 - 2));
+      if (next >= cur) return;
+      this._fitCw = next;
+      st.style.setProperty('--cw', next + 'px');
     }
 
     gcCards(v) {
@@ -468,6 +485,8 @@
       if (or.dataset.k !== ok) {
         or.dataset.k = ok;
         or.classList.toggle('targeted', c.target === 'table');
+        const tb = box.querySelector('.seg [data-target="table"]');
+        tb.innerHTML = others.length ? `Mesa <b class="seg-badge">${others.length}</b>` : 'Mesa';
         or.innerHTML = `<span>Mesa · ${others.length}</span>` + others.slice(-10).map(x => `<i class="${x.suit === 'h' || x.suit === 'd' ? 'red' : ''}">${x.rank}</i>`).join('');
       }
       box.querySelectorAll('[data-act]').forEach(b => {
