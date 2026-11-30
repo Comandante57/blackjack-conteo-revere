@@ -26,10 +26,11 @@
     undo: '<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/>',
     round: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
     shuffle: '<path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/>',
+    insurance: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
     flame: '<path d="M12 2c1 3.5 5 5.5 5 11a5 5 0 0 1-10 0c0-2.4 1.2-4 2.4-5 .2 1.6.9 2.6 1.9 3.1C11 8.6 11 5.4 12 2z"/>'
   };
   const svg = (name, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 24 24">${ICON[name]}</svg>`;
-  const LABEL = { stand: 'Plantarse', hit: 'Pedir', double: 'Doblar', split: 'Separar', surrender: 'Rendirse', yes: 'Seguro', no: 'Sin seguro' };
+  const LABEL = { stand: 'Plantarse', hit: 'Pedir', double: 'Doblar', split: 'Separar', surrender: 'Rendirse', insurance: 'Seguro', yes: 'Seguro', no: 'Sin seguro' };
   const KEYS = { stand: 'S', hit: 'H', double: 'D', split: 'P', surrender: 'R', yes: 'Y', no: 'N' };
 
   const chipColor = v => {
@@ -74,6 +75,7 @@
         if (b) app.setSetting('mode', b.dataset.mode);
       });
       el.menu.addEventListener('click', () => this.toggleDrawer(true));
+      el.railL.addEventListener('click', e => { if (e.target.closest('[data-close-rail]')) this.toggleRail(false); });
       el.scrim.addEventListener('click', () => { this.toggleDrawer(false); this.toggleRail(false); });
       el.orb.addEventListener('click', () => {
         if (window.innerWidth < 1240) this.toggleRail();
@@ -130,10 +132,12 @@
       this.el.scrim.classList.toggle('on', o);
       if (o) this.syncSettings();
     }
+    narrow() { return window.innerWidth < 1240; }
+
     toggleRail(open) {
       const o = open ?? !this.el.railL.classList.contains('open');
       this.el.railL.classList.toggle('open', o);
-      this.el.railR.classList.toggle('open', o);
+      this.el.railR.classList.toggle('open', o && !this.narrow());
       this.el.scrim.classList.toggle('on', o || this.el.drawer.classList.contains('open'));
     }
 
@@ -279,7 +283,8 @@
       const st = this.el.stage;
       const key = window.innerWidth + 'x' + window.innerHeight + '|' + this.app.settings.mode + '|' + this.app.calc.rounds + '|' + (this.app.game.state === 'betting');
       if (this._fitKey !== key) { this._fitKey = key; this._fitCw = null; st.style.removeProperty('--cw'); }
-      const over = st.scrollHeight - st.clientHeight;
+      const mid = this.el.middle;
+      const over = Math.max(st.scrollHeight - st.clientHeight, mid.scrollHeight - mid.clientHeight);
       if (over <= 1) return;
       const cur = this._fitCw || parseFloat(getComputedStyle(st).getPropertyValue('--cw')) ||
         (this.el.players.querySelector('.card') || {}).offsetWidth || 80;
@@ -467,7 +472,7 @@
         </div>
         <div class="keypad" style="grid-template-columns: repeat(${keys.length}, minmax(0, 1fr))">${keys.map(k => `<button class="key" data-rank="${k}"><span class="k-rank">${k}</span><span class="k-val"></span><span class="k-left"></span></button>`).join('')}</div>
         <div class="calc-row acts">
-          ${['stand', 'hit', 'double', 'split', 'surrender'].map(a => `<button class="mini" data-act="${a}">${svg(a)}<span>${LABEL[a]}</span></button>`).join('')}
+          ${['stand', 'hit', 'double', 'split', 'surrender', 'insurance'].map(a => `<button class="mini" data-act="${a}">${svg(a)}<span>${LABEL[a]}</span></button>`).join('')}
           <span class="sep"></span>
           <button class="mini ghost" data-cmd="undo" title="Deshacer (Retroceso)">${svg('undo')}<span>Deshacer</span></button>
           <button class="mini ghost" data-cmd="round" title="Nueva ronda (Enter)">${svg('round')}<span>Ronda</span></button>
@@ -492,8 +497,9 @@
       box.querySelectorAll('[data-act]').forEach(b => {
         const a = b.dataset.act;
         b.disabled = !c.avail[a];
-        b.classList.toggle('rec', c.rec === a);
-        b.hidden = a === 'surrender' && !this.app.settings.surrender;
+        b.classList.toggle('rec', c.rec === a || (a === 'insurance' && !!c.insRec));
+        b.hidden = (a === 'surrender' && !this.app.settings.surrender) || (a === 'insurance' && !c.avail.insurance && !c.insured);
+        if (a === 'insurance') { b.classList.toggle('on', !!c.insured); b.querySelector('span').textContent = c.insured ? 'Asegurada' : 'Seguro'; }
       });
       box.querySelectorAll('[data-rank]').forEach(b => {
         const val = BJ.cfg.rankValue(b.dataset.rank);
@@ -544,7 +550,6 @@
         <div class="comp">${comp}</div>
         <div class="legend"><i class="rich"></i>rica <i class="poor"></i>pobre (vs. lo esperado)</div>
         <div class="rail-foot">${c.sys.desc}</div>`;
-      if (L !== this._L) { this._L = L; this.el.railL.innerHTML = L; }
 
       // Panel derecho: análisis + sesión
       let R = '<div class="rail-h">Análisis de la mano</div>';
@@ -582,7 +587,15 @@
           <div class="kv-grid"><div><span>Rondas</span><b>${app.calc.rounds}</b></div><div><span>Cartas contadas</span><b>${c.n}</b></div></div>
           <div class="rail-foot">Clic en una carta para quitarla. El conteo se guarda aunque cierres la ventana; pulsa <b>Barajar</b> dos veces cuando el crupier cambie el sabot.</div>`;
       }
-      if (R !== this._R) { this._R = R; this.el.railR.innerHTML = R; }
+      // En pantallas angostas, un solo panel con todo (conteo + análisis) que se desplaza
+      if (this.narrow()) {
+        const both = '<button class="rail-close" data-close-rail aria-label="Cerrar">✕</button>' + L + '<div class="rail-split"></div>' + R;
+        if (both !== this._LR) { this._LR = both; this._L = null; this._R = null; this.el.railL.innerHTML = both; this.el.railR.innerHTML = ''; }
+      } else {
+        this._LR = null;
+        if (L !== this._L) { this._L = L; this.el.railL.innerHTML = L; }
+        if (R !== this._R) { this._R = R; this.el.railR.innerHTML = R; }
+      }
     }
 
     /* ------------------------------ Ajustes ------------------------------ */

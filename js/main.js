@@ -165,7 +165,7 @@
       const c = this.calc;
       const ranks = { '2': '2', '3': '3', '4': '4', '5': '5', '6': '6', '7': '7', '8': '8', '9': '9', '0': '10', t: '10', j: 'J', q: 'Q', k: 'K', a: 'A', '1': 'A' };
       if (ranks[k]) { e.preventDefault(); c.add(ranks[k]); return; }
-      const acts = { h: 'hit', s: 'stand', d: 'double', p: 'split', r: 'surrender' };
+      const acts = { h: 'hit', s: 'stand', d: 'double', p: 'split', r: 'surrender', i: 'insurance' };
       if (acts[k]) { c.act(acts[k]); return; }
       if (k === 'tab') { e.preventDefault(); c.cycleTarget(); return; }
       if (k === 'c') { c.setTarget('dealer'); return; }

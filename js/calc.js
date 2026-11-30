@@ -123,7 +123,8 @@
         stand: n >= 2 && !h.done,
         double: n === 2 && !h.done && !h.splitAces && (!h.fromSplit || this.s.das),
         split: n === 2 && !h.done && h.cards[0].v === h.cards[1].v && this.hands.length < 4 && !h.splitAces,
-        surrender: this.s.surrender && n === 2 && !h.done && this.hands.length === 1 && !h.fromSplit
+        surrender: this.s.surrender && n === 2 && !h.done && this.hands.length === 1 && !h.fromSplit,
+        insurance: n === 2 && !h.done && this.hands.length === 1 && this.dealer.length === 1 && this.dealer[0].v === 11
       };
     }
 
@@ -148,6 +149,9 @@
         nh.splitAces = h.splitAces = c2.v === 11;
         this.hands.splice(this.active + 1, 0, nh);
         this.target = 'player';
+      } else if (action === 'insurance') {
+        h.insured = !h.insured;
+        this.app.toast(h.insured ? 'Seguro tomado (paga 2:1 si el crupier tiene Blackjack)' : 'Seguro quitado');
       } else if (action === 'surrender') {
         h.surrendered = true;
         h.done = true;
@@ -241,7 +245,7 @@
         active: multi && i === this.active,
         dim: multi && i !== this.active,
         targeted: this.target === 'player' && i === this.active,
-        tag: x.surrendered ? { text: 'Rendida', kind: 'muted' } : x.doubled ? { text: 'Doblada', kind: 'muted' } : x.done ? { text: 'Plantada', kind: 'muted' } : null,
+        tag: x.surrendered ? { text: 'Rendida', kind: 'muted' } : x.insured && !x.done ? { text: 'Asegurada', kind: 'muted' } : x.doubled ? { text: 'Doblada', kind: 'muted' } : x.done ? { text: 'Plantada', kind: 'muted' } : null,
         index: i
       }));
       const dTotal = U.handValue(this.dealer).total;
@@ -261,7 +265,8 @@
         others: this.others,
         target: this.target,
         middle: { kind: 'calc', rec, ana, ins, others: this.others, target: this.target, hole: this.holePending, upHidden: this.upPending, empty: !this.dealer.length && !h.cards.length },
-        controls: { kind: 'calc', avail, rec: this.s.hints && rec ? rec.action : null, target: this.target },
+        controls: { kind: 'calc', avail, rec: this.s.hints && rec ? rec.action : null, target: this.target,
+          insRec: this.s.hints && ins && ins.take && !h.insured, insured: !!(h && h.insured) },
         rec, ana, ins
       };
     }

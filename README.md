@@ -33,7 +33,7 @@ Cambia de modo con las pestañas de arriba o con **F2**.
 ## Atajos
 
 - Juego: `H` pedir · `S` plantarse · `D` doblar · `P` separar · `R` rendirse · `Espacio` repartir · `←/→` ficha · `Y/N` seguro
-- Calculadora: `2`–`9`, `0/J/Q/K` = 10, `A` = As · `Tab` cambia destino · `C` crupier · `M` mesa · `Espacio` mi mano · `Retroceso` deshacer · `Enter` nueva ronda
+- Calculadora: `2`–`9`, `0/J/Q/K` = 10, `A` = As · `I` seguro (cuando el crupier muestra As) · `Tab` cambia destino · `C` crupier · `M` mesa · `Espacio` mi mano · `Retroceso` deshacer · `Enter` nueva ronda
 
 ## Estructura
 

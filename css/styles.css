@@ -584,3 +584,26 @@ body.mode-calc .middle { justify-content: safe center; overflow: hidden; }
 .seg-badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 4px; border-radius: 99px; background: #fff; color: #000; font-size: 11px; font-weight: 600; }
 @media (min-width: 641px) { .seg-badge { display: none; } }
 @media (max-width: 640px) { .others-row { display: none !important; } }
+
+/* Seguro en la calculadora */
+.mini.on { background: rgba(245,183,59,.16); color: #ffd27a; }
+.mini[data-act="insurance"]:not(:disabled) { color: #ffd27a; }
+
+/* Panel único (conteo + análisis) en pantallas angostas */
+.rail-split { height: 1px; background: #1c1c1c; margin: 22px 0 18px; }
+@media (max-width: 1239px) {
+  .rail-left { width: min(440px, calc(100vw - 24px)); overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .rail-right { display: none; }
+}
+
+/* Celular: centro compacto (recomendación + EV en una línea) */
+@media (max-width: 640px) {
+  body.mode-calc .rec-word { font-size: 30px; line-height: 1.1; }
+  body.mode-calc .middle .caption { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  body.mode-calc .ev-row { flex-wrap: nowrap; gap: 4px; margin-top: 5px; }
+  body.mode-calc .ev-row span { font-size: 11px; padding: 4px 8px; white-space: nowrap; }
+  body.mode-calc .ev-row span:nth-child(n+4) { display: none; }
+  body.mode-calc .ins-note, body.mode-calc .dev-badge { margin-top: 5px; font-size: 11px; padding: 4px 10px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+}
+.rail-close { position: sticky; top: 0; float: right; z-index: 2; width: 34px; height: 34px; margin: -6px -6px 0 8px; border-radius: 50%; background: #1b1b1b; color: #bbb; font-size: 13px; }
+.rail-close:hover { background: #262626; color: #fff; }
