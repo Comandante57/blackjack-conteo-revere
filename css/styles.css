@@ -509,3 +509,62 @@ body.mode-calc .middle { justify-content: safe center; overflow: hidden; }
   .mini span { display: none; }
   .mini { width: 38px; padding: 0; justify-content: center; }
 }
+
+/* ---------------- Altura real visible (iOS Safari) ---------------- */
+[hidden] { display: none !important; }
+@supports (height: 100dvh) {
+  #root, .stage { height: 100dvh; }
+}
+.controls.ctl-calc { padding-bottom: calc(clamp(14px, 3vh, 34px) + env(safe-area-inset-bottom, 0px)); }
+.controls.ctl-chips, .controls.ctl-actions, .controls.ctl-insurance { margin-bottom: env(safe-area-inset-bottom, 0px); }
+
+/* ---------------- Botones de la calculadora en teléfono ---------------- */
+@media (max-width: 640px) {
+  .calc-row.acts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: 100%; }
+  .calc-row.acts .mini, .calc-row.acts .mini.ghost {
+    width: auto; height: 40px; padding: 0 6px; justify-content: center; gap: 5px; border-radius: 12px; font-size: 12px;
+  }
+  .calc-row.acts .mini span, .calc-row.acts .mini.ghost span { display: inline; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .calc-row.acts .mini .ico { width: 15px; height: 15px; flex: 0 0 auto; }
+  .calc-row.acts .mini.ghost { background: #141414; }
+  .calc-ctl { gap: 9px; }
+  .keypad .key { aspect-ratio: .95; }
+}
+@media (max-width: 380px) {
+  .calc-row.acts .mini .ico { display: none; }
+  .calc-row.acts .mini { font-size: 11.5px; }
+}
+
+/* Teléfonos con poca altura visible (barra de Safari, etc.) */
+@media (max-width: 640px) and (max-height: 780px) {
+  body.mode-calc { --cw: clamp(46px, 8vh, 80px); }
+  .topbar { padding-top: 10px; }
+  .orb, .menu-btn { width: 50px; height: 50px; }
+  .top-text { font-size: 22px; }
+  .mode-tabs { margin-top: 3px; }
+  .mode-tabs button { padding: 4px 10px; }
+  .dealer-zone { margin-top: 2px; }
+  .total { height: 22px; font-size: 14px; }
+  .dealer-zone .total { margin-bottom: 4px; }
+  .hand .total { margin-top: 6px; }
+  .hand-tag { height: 13px; font-size: 11px; }
+  body.mode-calc .cards { padding: 4px 0; min-height: calc(var(--w) * 1.42 + 8px); }
+  body.mode-calc .player-zone { min-height: calc(var(--cw) * 1.42 + 44px); }
+  .middle { min-height: 36px; padding: 2px 14px; }
+  body.mode-calc .middle .caption { margin-top: 2px; font-size: 12px; }
+  .rec-word { font-size: 30px; }
+  .ev-row { margin-top: 6px; }
+  .controls.ctl-calc { padding-top: 6px; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .calc-ctl { gap: 7px; }
+  .seg button { padding: 6px 11px; }
+  .others-row { height: 32px; }
+  .keypad { gap: 5px; }
+  .keypad .key { aspect-ratio: 1.12; }
+  .keypad .k-rank { font-size: 18px; top: 4px; left: 7px; }
+  .keypad .k-val { bottom: 4px; left: 7px; font-size: 11px; }
+  .calc-row.acts .mini, .calc-row.acts .mini.ghost { height: 36px; }
+}
+@media (max-width: 640px) {
+  .toast { bottom: auto; top: calc(10px + env(safe-area-inset-top, 0px)); transform: translate(-50%, -20px); font-size: 13px; }
+  .toast.on { transform: translate(-50%, 0); }
+}
