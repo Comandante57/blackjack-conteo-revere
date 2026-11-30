@@ -1,0 +1,12 @@
+{
+  "name": "blackjack-conteo-revere",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Blackjack con conteo Revere: modo juego y calculadora",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
