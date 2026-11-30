@@ -1,0 +1,11 @@
+# Render Blueprint: sitio estático (sin compilación, gratis y siempre activo)
+services:
+  - type: web
+    name: blackjack-conteo-revere
+    runtime: static
+    buildCommand: ""
+    staticPublishPath: .
+    headers:
+      - path: /*
+        name: Cache-Control
+        value: no-cache

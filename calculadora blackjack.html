@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Blackjack — Conteo de Cartas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      min-height: 100vh;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #000000;
+      color: #cccccc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    #app {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 520px;
+      padding: 0.6rem 0.5rem 0.9rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.4rem;
+      height: 100vh;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    #app::-webkit-scrollbar { display: none; }
+
+    /* ============ HEADER ============ */
+    header {
+      width: 100%;
+      text-align: center;
+      margin-bottom: 0.2rem;
+    }
+
+    .brand {
+      font-weight: 900;
+      font-size: clamp(1.5rem, 7vw, 2.2rem);
+      letter-spacing: -1px;
+      line-height: 1.05;
+      color: #ffffff;
+      margin: 0 0 0.15rem;
+    }
+
+    .sub {
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #555555;
+    }
+
+    /* ============ SECCIONES ============ */
+    .section {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .section-label {
+      font-size: 0.6rem;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #444444;
+      text-align: center;
+    }
+
+    .hand-total {
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: #666666;
+      letter-spacing: 0.5px;
+      margin-top: -5px;
+    }
+
+    .hand-cards {
+      display: flex;
+      align-items: center;
+      gap: -7px;
+      justify-content: center;
+      position: relative;
+      min-height: 70px;
+      width: 100%;
+    }
+
+    /* ============ CARTA ============ */
+    .card {
+      width: 46px;
+      height: 64px;
+      border-radius: 8px;
+      border: 1px solid #1a1a1a;
+      background: linear-gradient(145deg, #0f0f0f, #0a0a0a);
+      color: #cccccc;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 6px 4px;
+      position: relative;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.5);
+      z-index: 2;
+      font-weight: 800;
+      user-select: none;
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.15s ease, border-color 0.2s ease;
+    }
+
+    .card:not(.face-down):active { transform: scale(0.95); }
+    .card.active-hand { border-color: #333333; box-shadow: 0 0 16px rgba(51,51,51,0.4); }
+
+    .card .rank {
+      font-size: 1.15rem;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .card .suit {
+      font-size: 1.05rem;
+      line-height: 1;
+      margin-top: auto;
+    }
+
+    .card.red { color: #cccccc; text-shadow: 0 0 8px rgba(255,0,0,0.25); }
+    .card.red .rank, .card.red .suit { color: #ff4d4d; }
+
+    .card::after {
+      content: "";
+      position: absolute;
+      inset: -8%;
+      opacity: 0.04;
+      pointer-events: none;
+      background-size: 45% 45%;
+      background-repeat: no-repeat;
+      background-position: center;
+      filter: blur(1px);
+      z-index: 0;
+    }
+    .card.spade::after   { background-image: radial-gradient(circle, #000 18%, transparent 19%); }
+    .card.club::after    { background-image: radial-gradient(circle, #000 18%, transparent 19%); }
+    .card.heart::after   { background-image: radial-gradient(circle, #1a0000 18%, transparent 19%); }
+    .card.diamond::after { background-image: radial-gradient(circle, #1a0000 18%, transparent 19%); }
+
+    .card.face-down {
+      background: linear-gradient(135deg, #0d0d0d, #080808);
+      color: transparent;
+      border: 1px solid #141414;
+      cursor: default;
+    }
+    .card.face-down::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 8px;
+      background-image: repeating-linear-gradient(45deg, transparent, transparent 4px, #111111 4px, #111111 8px);
+      opacity: 0.9;
+      z-index: 1;
+    }
+    .card.face-down::after { display: none; }
+
+    /* ============ CONTEO CENTRAL ============ */
+    .count-card {
+      width: 100%;
+      background: #0a0a0a;
+      border: 1px solid #141414;
+      border-radius: 18px;
+      padding: 1rem 0.8rem;
+      box-shadow: 0 16px 32px rgba(0,0,0,0.6);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.6rem;
+      position: relative;
+    }
+
+    .count-card::before {
+      content: "";
+      position: absolute;
+      top: -30px; left: -30px;
+      width: 110px; height: 110px;
+      background: radial-gradient(circle, rgba(51,51,51,0.12), transparent 70%);
+      border-radius: 50%;
+    }
+
+    .count-pill {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: #1a1a1a;
+      color: #cccccc;
+      font-size: 1.3rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 24px rgba(0,0,0,0.5);
+      border: 1px solid #222222;
+      z-index: 2;
+    }
+
+    .count-label {
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #444444;
+    }
+
+    .stats-row {
+      display: flex;
+      gap: 0.8rem;
+      width: 100%;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 0.1rem;
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.12rem;
+      min-width: 70px;
+    }
+
+    .stat .lbl {
+      font-size: 0.58rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #444444;
+    }
+
+    .stat .val {
+      font-size: 0.95rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #cccccc;
+    }
+    .stat .val.pos { color: #666666; }
+    .stat .val.neg { color: #666666; }
+    .stat .val.neu { color: #666666; }
+
+    /* ============ MANOS JUGADOR ============ */
+    .player-hands {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .hand-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.25rem;
+      width: 100%;
+    }
+
+    .hand-title {
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #444444;
+      text-align: center;
+    }
+
+    /* ============ TECLADO ============ */
+    .picker-wrap {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      justify-content: center;
+      margin-top: 0.25rem;
+    }
+
+    .picker-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 6px;
+      border: 1px solid #141414;
+      background: #0a0a0a;
+      color: #888888;
+      font-weight: 800;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+    .picker-btn.red { color: #ff4d4d; }
+    .picker-btn.dealer-mode { opacity: 0.5; filter: grayscale(0.5); }
+    .picker-btn.dealer-mode:hover { opacity: 1; filter: grayscale(0); }
+    .picker-btn:hover { background: #141414; border-color: #222222; color: #cccccc; transform: translateY(-2px); }
+    .picker-btn.red:hover { color: #ff4d4d; }
+    .picker-btn:active { transform: scale(0.92); }
+
+    .picker-label {
+      font-size: 0.6rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #444444;
+      margin-bottom: 0.15rem;
+    }
+
+    /* ============ RECOMENDACIÓN ============ */
+    .recommendation {
+      width: 100%;
+      background: #0a0a0a;
+      border: 1px solid #141414;
+      border-radius: 18px;
+      padding: 0.8rem 0.8rem;
+      box-shadow: 0 16px 32px rgba(0,0,0,0.6);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.35rem;
+      text-align: center;
+    }
+
+    .rec-chip {
+      padding: 0.7rem 1.5rem;
+      border-radius: 50px;
+      font-weight: 900;
+      font-size: 1rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      box-shadow: 0 12px 24px rgba(0,0,0,0.4);
+      border: 1px solid #1a1a1a;
+      width: fit-content;
+      cursor: pointer;
+      transition: filter 0.2s ease;
+    }
+    .rec-chip:active { filter: brightness(0.85); }
+
+    .rec-hit   { background: #111111; color: #cccccc; border-color: #222222; }
+    .rec-stand { background: #111111; color: #cccccc; border-color: #222222; }
+    .rec-double{ background: #111111; color: #cccccc; border-color: #222222; }
+    .rec-split { background: #111111; color: #cccccc; border-color: #222222; }
+    .rec-blackjack { background: #111111; color: #cccccc; border-color: #222222; }
+
+    .rec-hint {
+      font-size: 0.62rem;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      color: #555555;
+      max-width: 92%;
+      line-height: 1.3;
+    }
+
+    /* ============ BOTONES INFERIORES ============ */
+    .actions {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+      margin-top: 0.15rem;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 0.7rem 0.5rem;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.7rem;
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      text-align: center;
+      color: #cccccc;
+    }
+
+    .btn:active { transform: scale(0.94); }
+
+    .btn.primary {
+      background: #0a0a0a;
+      border: 1px solid #1a1a1a;
+      box-shadow: 0 0 22px rgba(0,0,0,0.4);
+    }
+    .btn.secondary {
+      background: #0a0a0a;
+      border: 1px solid #141414;
+      color: #888888;
+    }
+    .btn.secondary:hover { background: #111111; color: #cccccc; border-color: #222222; }
+    .btn.danger {
+      background: #0a0a0a;
+      border: 1px solid #1a1a1a;
+      color: #ff4d4d;
+    }
+    .btn.danger:hover { background: #111111; color: #ff8080; border-color: #333333; }
+
+    .btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .btn .lbl { font-size: 0.58rem; letter-spacing: 0.6px; text-transform: uppercase; }
+  </style>
+</head>
+<body>
+
+  <div id="app">
+    <header>
+      <h1 class="brand">Blackjack</h1>
+      <div class="sub">Conteo de Cartas • 8 Mazos</div>
+    </header>
+
+    <!-- CRUPIER -->
+    <div class="section">
+      <div class="section-label">Crupier</div>
+      <div class="hand-total" id="dealerTotal">-</div>
+      <div class="hand-cards" id="dealerHand"></div>
+      <div class="picker-label">Añadir a Crupier</div>
+      <div class="picker-wrap" id="dealerPicker"></div>
+    </div>
+
+    <!-- CONTEO -->
+    <div class="count-card">
+      <div class="count-pill" id="countPill">0</div>
+      <div class="count-label">Conteo Revere CPS</div>
+      <div class="stats-row">
+        <div class="stat">
+          <div class="lbl">Corriente</div>
+          <div class="val neu" id="runningCount">0.00</div>
+        </div>
+        <div class="stat">
+          <div class="lbl">Mazos</div>
+          <div class="val" id="decksRemaining">8.00</div>
+        </div>
+        <div class="stat">
+          <div class="lbl">Real</div>
+          <div class="val neu" id="trueCount">0.00</div>
+        </div>
+        <div class="stat">
+          <div class="lbl">Restantes</div>
+          <div class="val" id="cardsRemaining">416</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- JUGADOR -->
+    <div class="section">
+      <div class="section-label">Tu Mano</div>
+      <div class="hand-total" id="playerTotal">-</div>
+      <div class="player-hands" id="playerHands"></div>
+      <div class="picker-label">Añadir a Jugador</div>
+      <div class="picker-wrap" id="playerPicker"></div>
+    </div>
+
+    <!-- RECOMENDACIÓN -->
+    <div class="recommendation">
+      <div class="rec-chip rec-stand" id="recChip" onclick="app.doRecommended()">Stand</div>
+      <div class="rec-hint" id="recHint">Selecciona cartas para ver la recomendación</div>
+    </div>
+
+    <!-- BOTONES -->
+    <div class="actions">
+      <button class="btn secondary" onclick="app.newHand()" title="Nueva mano">
+        <svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></svg>
+        <span class="lbl">Nueva Mano</span>
+      </button>
+      <button class="btn danger" onclick="app.newGame()" title="Nuevo juego">
+        <svg viewBox="0 0 24 24"><path d="M7 14l5-5 5 5M7 6l5 5 5-5"/></svg>
+        <span class="lbl">Nuevo Juego</span>
+      </button>
+      <button class="btn primary" onclick="app.toggleTheme()" title="Tema">
+        <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <span class="lbl">Tema</span>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /* ============ CONFIG ============ */
+    const CARDS = ["2","3","4","5","6","7","8","9","10","J","Q","K","A"];
+    const REVERE = { "2":2,"3":3,"4":3,"5":4,"6":3,"7":2,"8":0,"9":-1,"10":-3,"J":-3,"Q":-3,"K":-3,"A":-4 };
+    const TOTAL_CARDS = 52 * 8; // 416
+
+    const SUITS = { "2":"♠","3":"♥","4":"♣","5":"♦","6":"♠","7":"♥","8":"♣","9":"♦","10":"♠","J":"♥","Q":"♣","K":"♦","A":"♠" };
+    const IS_RED = c => ["♥","♦"].includes(SUITS[c]);
+
+    let playerHands = [{ id: 'hand_1', cards: [] }];
+    let activeHandId = 'hand_1';
+    let dealerCards = [];
+    let usedCards = [];
+    let isLight = false;
+
+    /* ============ DOM ============ */
+    const $ = id => document.getElementById(id);
+    const dealerHandEl = $("dealerHand");
+    const dealerTotalEl = $("dealerTotal");
+    const playerHandsEl = $("playerHands");
+    const playerTotalEl = $("playerTotal");
+    const countPill = $("countPill");
+    const runningEl = $("runningCount");
+    const decksEl = $("decksRemaining");
+    const trueEl = $("trueCount");
+    const cardsLeftEl = $("cardsRemaining");
+    const recChip = $("recChip");
+    const recHint = $("recHint");
+    const dealerPicker = $("dealerPicker");
+    const playerPicker = $("playerPicker");
+
+    /* ============ UTILIDADES ============ */
+    const valCard = c => c === "A" ? 11 : (["J","Q","K","10"].includes(c) ? 10 : parseInt(c,10));
+
+    const totalHand = hand => {
+      let total = 0, aces = 0;
+      hand.forEach(c => {
+        if (!c) return;
+        if (c === "A") { aces++; total += 11; }
+        else if (["J","Q","K"].includes(c)) total += 10;
+        else if (c === "10") total += 10;
+        else total += parseInt(c,10);
+      });
+      while (total > 21 && aces > 0) { total -= 10; aces--; }
+      return total;
+    };
+
+    const isSoft = hand => hand.includes("A") && totalHand(hand) <= 21;
+    const isPair = hand => hand.length === 2 && hand[0] === hand[1];
+    const isBlackjack = hand => hand.length === 2 && totalHand(hand) === 21;
+
+    const runningCount = () => usedCards.reduce((s,c) => s + (REVERE[c]||0), 0);
+    const decksRemaining = () => Math.max(0.1, (TOTAL_CARDS - usedCards.length) / 52);
+    const trueCount = () => runningCount() / decksRemaining();
+
+    /* ============ RENDER ============ */
+    const renderCard = (c, owner, handId, faceDown = false) => {
+      const div = document.createElement("div");
+      div.className = `card ${faceDown ? "face-down" : (IS_RED(c) ? "red" : "")} ${c ? c.toLowerCase() : ""}`;
+      if (faceDown) {
+        div.title = "Carta oculta";
+      } else {
+        div.innerHTML = `
+          <span class="rank">${c}</span>
+          <span class="suit">${SUITS[c]}</span>
+        `;
+        div.title = `${c} ${SUITS[c]}`;
+        div.dataset.owner = owner;
+        div.dataset.handId = handId || "";
+        div.onclick = () => removeCard(c, owner, handId, div);
+      }
+      return div;
+    };
+
+    const renderHands = () => {
+      // Crupier
+      dealerHandEl.innerHTML = "";
+      dealerCards.forEach((c) => {
+        dealerHandEl.appendChild(renderCard(c, "dealer", null));
+      });
+      const dt = dealerCards.length ? totalHand(dealerCards) : 0;
+      dealerTotalEl.textContent = dt || "-";
+
+      // Jugador
+      playerHandsEl.innerHTML = "";
+      playerHands.forEach((hand, index) => {
+        const container = document.createElement("div");
+        container.className = "hand-container";
+        container.style.display = "flex";
+        container.style.flexDirection = "column";
+        container.style.alignItems = "center";
+        container.style.gap = "0.25rem";
+        container.style.width = "100%";
+
+        const title = document.createElement("div");
+        title.className = "hand-title";
+        title.textContent = playerHands.length > 1 ? `Mano ${index + 1}` : "Tu Mano";
+        if (hand.id === activeHandId) {
+          title.style.color = "#666666";
+        }
+        container.appendChild(title);
+
+        const cardsWrap = document.createElement("div");
+        cardsWrap.className = "hand-cards";
+        hand.cards.forEach((c) => {
+          const el = renderCard(c, "player", hand.id);
+          if (hand.id === activeHandId) el.classList.add("active-hand");
+          cardsWrap.appendChild(el);
+        });
+        container.appendChild(cardsWrap);
+
+        const total = totalHand(hand.cards);
+        const totalEl = document.createElement("div");
+        totalEl.className = "hand-total";
+        totalEl.textContent = total || "-";
+        container.appendChild(totalEl);
+
+        container.onclick = () => {
+          activeHandId = hand.id;
+          renderPicker();
+          renderHands();
+        };
+
+        playerHandsEl.appendChild(container);
+      });
+
+      const activeHand = playerHands.find(h => h.id === activeHandId);
+      const pt = activeHand ? totalHand(activeHand.cards) : 0;
+      playerTotalEl.textContent = pt || "-";
+
+      // Conteo
+      const rc = runningCount();
+      countPill.textContent = rc;
+      countPill.className = "count-pill" + (rc > 0 ? " pos" : rc < 0 ? " neg" : "");
+      runningEl.textContent = rc.toFixed(2);
+      runningEl.className = `val ${rc > 0 ? "pos" : rc < 0 ? "neg" : "neu"}`;
+      decksEl.textContent = decksRemaining().toFixed(2);
+      trueEl.textContent = trueCount().toFixed(2);
+      trueEl.className = `val ${trueCount() > 2 ? "pos" : trueCount() < 0 ? "neg" : "neu"}`;
+      cardsLeftEl.textContent = TOTAL_CARDS - usedCards.length;
+
+      calcularRecomendacion();
+    };
+
+    /* ============ ACCIONES ============ */
+    const addCard = (c, owner, handId = null) => {
+      if (usedCards.length >= TOTAL_CARDS) {
+        recHint.textContent = "🚫 Baraja agotada";
+        return;
+      }
+      if (!CARDS.includes(c)) return;
+      usedCards.push(c);
+      if (owner === "dealer") {
+        dealerCards.push(c);
+      } else {
+        const hand = playerHands.find(h => h.id === (handId || activeHandId));
+        if (hand) hand.cards.push(c);
+      }
+      renderHands();
+    };
+
+    const removeCard = (c, owner, handId, el) => {
+      if (owner === "dealer") {
+        const i = dealerCards.indexOf(c);
+        if (i !== -1) dealerCards.splice(i,1);
+      } else {
+        const hand = playerHands.find(h => h.id === handId);
+        if (hand) {
+          const i = hand.cards.indexOf(c);
+          if (i !== -1) hand.cards.splice(i,1);
+        }
+        const hand2 = playerHands.find(h => h.id === handId);
+        if (hand2 && hand2.cards.length === 0 && playerHands.length > 1) {
+          playerHands = playerHands.filter(h => h.id !== handId);
+          if (activeHandId === handId && playerHands.length > 0) {
+            activeHandId = playerHands[0].id;
+          }
+        }
+      }
+      const u = usedCards.indexOf(c);
+      if (u !== -1) usedCards.splice(u,1);
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+      renderHands();
+    };
+
+    /* Expuestos para teclados */
+    window.addCardToDealer = c => addCard(c, "dealer");
+    window.addCardToPlayer = (c, handId) => addCard(c, "player", handId);
+    window.removeCardFromPlayer = (c, handId, el) => removeCard(c, "player", handId, el);
+    window.removeCardFromDealer = (c, el) => removeCard(c, "dealer", null, el);
+
+    /* ============ ESTRATEGIA ============ */
+    const stratPairs = (card, v) => {
+      switch(card) {
+        case "A": case "8": return { act:"Split", cls:"rec-split", hint:"Siempre separar Ases y 8s" };
+        case "10": case "J": case "Q": case "K": return { act:"Stand", cls:"rec-stand", hint:"Plantarse con 20" };
+        case "9": return [2,3,4,5,6,8,9].includes(v) ? { act:"Split", cls:"rec-split", hint:"Separar 9s" } : { act:"Stand", cls:"rec-stand", hint:"Plantarse 9s" };
+        case "7": return v <= 7 ? { act:"Split", cls:"rec-split", hint:"Separar 7s" } : { act:"Hit", cls:"rec-hit", hint:"Pedir con 7s" };
+        case "6": return v <= 6 ? { act:"Split", cls:"rec-split", hint:"Separar 6s" } : { act:"Hit", cls:"rec-hit", hint:"Pedir con 6s" };
+        case "5": return (v >= 2 && v <= 9) ? { act:"Double", cls:"rec-double", hint:"Doblar con 5" } : { act:"Hit", cls:"rec-hit", hint:"Pedir con 5" };
+        case "4": return (v === 5 || v === 6) ? { act:"Split", cls:"rec-split", hint:"Separar 4s vs 5/6" } : { act:"Hit", cls:"rec-hit", hint:"Pedir con 4s" };
+        case "3": case "2": return (v >= 2 && v <= 7) ? { act:"Split", cls:"rec-split", hint:"Separar 2s/3s" } : { act:"Hit", cls:"rec-hit", hint:"Pedir con 2s/3s" };
+        default: return { act:"Hit", cls:"rec-hit", hint:"Pedir" };
+      }
+    };
+    const stratSoft = (total, v) => {
+      if (total >= 19) return { act:"Stand", cls:"rec-stand", hint:"Plantarse soft 19+" };
+      if (total === 18) {
+        if ([9,10,11].includes(v)) return { act:"Hit", cls:"rec-hit", hint:"Pedir soft 18 vs 9/10/A" };
+        if (v >= 2 && v <= 6) return { act:"Double", cls:"rec-double", hint:"Doblar soft 18 vs 2-6" };
+        return { act:"Stand", cls:"rec-stand", hint:"Plantarse soft 18" };
+      }
+      if (total === 17) return (v >= 3 && v <= 6) ? { act:"Double", cls:"rec-double", hint:"Doblar soft 17 vs 3-6" } : { act:"Hit", cls:"rec-hit", hint:"Pedir soft 17" };
+      if (total === 16 || total === 15) return (v >= 4 && v <= 6) ? { act:"Double", cls:"rec-double", hint:"Doblar soft 15/16 vs 4-6" } : { act:"Hit", cls:"rec-hit", hint:"Pedir soft 15/16" };
+      if (total === 14 || total === 13) return (v >= 5 && v <= 6) ? { act:"Double", cls:"rec-double", hint:"Doblar soft 13/14 vs 5/6" } : { act:"Hit", cls:"rec-hit", hint:"Pedir soft 13/14" };
+      return { act:"Hit", cls:"rec-hit", hint:"Pedir" };
+    };
+    const stratHard = (total, v) => {
+      if (total <= 8) return { act:"Hit", cls:"rec-hit", hint:"Pedir 8 o menos" };
+      if (total === 9 && v >= 3 && v <= 6) return { act:"Double", cls:"rec-double", hint:"Doblar 9 vs 3-6" };
+      if (total === 10 && v >= 2 && v <= 9) return { act:"Double", cls:"rec-double", hint:"Doblar 10 vs 2-9" };
+      if (total === 11 && v >= 2 && v <= 10) return { act:"Double", cls:"rec-double", hint:"Doblar 11 vs 2-10" };
+      if (total >= 17) return { act:"Stand", cls:"rec-stand", hint:"Plantarse 17+" };
+      if (total >= 12 && total <= 16) return (v >= 2 && v <= 6) ? { act:"Stand", cls:"rec-stand", hint:"Plantarse 12-16 vs 2-6" } : { act:"Hit", cls:"rec-hit", hint:"Pedir 12-16 vs 7+" };
+      return { act:"Hit", cls:"rec-hit", hint:"Pedir" };
+    };
+
+    const deviation = (hand, dUp, cr, total, pair, soft) => {
+      const v = valCard(dUp);
+      if (!soft && total === 16 && v === 10 && cr >= 0) return { act:"Stand", cls:"rec-stand", hint:"Desviación: Plantarse 16 vs 10" };
+      if (!soft && total === 15 && v === 10 && cr >= 4) return { act:"Stand", cls:"rec-stand", hint:"Desviación: Plantarse 15 vs 10" };
+      if (!soft && total === 12 && v === 3 && cr >= 2) return { act:"Stand", cls:"rec-stand", hint:"Desviación: Plantarse 12 vs 3" };
+      if (!soft && total === 12 && v === 2 && cr >= 3) return { act:"Stand", cls:"rec-stand", hint:"Desviación: Plantarse 12 vs 2" };
+      if (!soft && total === 10 && v === 10 && cr >= 4) return { act:"Double", cls:"rec-double", hint:"Desviación: Doblar 10 vs 10" };
+      if (!soft && total === 11 && v === 11 && cr >= 1) return { act:"Double", cls:"rec-double", hint:"Desviación: Doblar 11 vs A" };
+      if (pair && hand[0]==="9" && v === 2 && cr >= 1) return { act:"Split", cls:"rec-split", hint:"Desviación: Separar 9s vs 2" };
+      if (pair && hand[0]==="9" && v === 3 && cr >= -1) return { act:"Split", cls:"rec-split", hint:"Desviación: Separar 9s vs 3" };
+      return null;
+    };
+
+    const calcularRecomendacion = () => {
+      const activeHand = playerHands.find(h => h.id === activeHandId);
+      if (!activeHand || activeHand.cards.length === 0) {
+        recChip.textContent = "—";
+        recChip.className = "rec-chip rec-stand";
+        recChip.onclick = null;
+        recHint.textContent = "Selecciona tus cartas";
+        return;
+      }
+      if (dealerCards.length === 0) {
+        recChip.textContent = "⚠️";
+        recChip.className = "rec-chip rec-stand";
+        recChip.onclick = null;
+        recHint.textContent = "Añade carta del crupier";
+        return;
+      }
+
+      const total = totalHand(activeHand.cards);
+      const dUp = dealerCards[0];
+      const pair = isPair(activeHand.cards);
+      const soft = isSoft(activeHand.cards);
+      const bj = isBlackjack(activeHand.cards);
+      const cr = trueCount();
+
+      let res;
+      if (bj) {
+        res = { act:"Blackjack", cls:"rec-blackjack", hint:"¡Blackjack!" };
+      } else {
+        const dev = deviation(activeHand.cards, dUp, cr, total, pair, soft);
+        if (dev) res = dev;
+        else if (pair) res = stratPairs(activeHand.cards[0], valCard(dUp));
+        else if (soft) res = stratSoft(total, valCard(dUp));
+        else res = stratHard(total, valCard(dUp));
+      }
+
+      recChip.textContent = res.act;
+      recChip.className = "rec-chip " + res.cls;
+      recHint.textContent = res.hint + ` (Cuenta real: ${cr.toFixed(2)})`;
+
+      recChip.onclick = () => {
+        if (res.act === "Split") {
+          app.doSplit();
+        } else if (res.act === "Stand") {
+          recHint.textContent = "Te plantaste. Nueva mano para seguir.";
+        } else if (res.act === "Double") {
+          recHint.textContent = "Doblar: añade una carta más y planta.";
+        } else if (res.act === "Hit") {
+          recHint.textContent = "Toca una carta para Pedir (Hit).";
+        } else if (res.act === "Blackjack") {
+          recHint.textContent = "¡Blackjack! Nueva mano para seguir.";
+        }
+      };
+    };
+
+    /* ============ SPLIT ============ */
+    window.app.doSplit = () => {
+      const activeHand = playerHands.find(h => h.id === activeHandId);
+      if (!activeHand || activeHand.cards.length !== 2 || activeHand.cards[0] !== activeHand.cards[1]) return;
+
+      const card = activeHand.cards[0];
+      const idx = playerHands.findIndex(h => h.id === activeHandId);
+
+      const hand1 = { id: 'hand_' + Date.now() + '_1', cards: [card] };
+      const hand2 = { id: 'hand_' + Date.now() + '_2', cards: [card] };
+      playerHands.splice(idx, 1, hand1, hand2);
+      activeHandId = hand1.id;
+
+      renderHands();
+      recHint.textContent = "Mano dividida. Añade cartas a cada mano por separado.";
+    };
+
+    /* ============ API ============ */
+    window.app = {
+      newHand() {
+        playerHands = [{ id: 'hand_1', cards: [] }];
+        activeHandId = 'hand_1';
+        dealerCards = [];
+        renderHands();
+      },
+      newGame() {
+        playerHands = [{ id: 'hand_1', cards: [] }];
+        activeHandId = 'hand_1';
+        dealerCards = [];
+        usedCards = [];
+        renderHands();
+      },
+      toggleTheme() {
+        isLight = !isLight;
+        document.body.style.background = isLight ? "#f5f5f7" : "#000000";
+        document.body.style.color = isLight ? "#1a1a1a" : "#cccccc";
+      }
+    };
+
+    /* ============ TECLADOS ============ */
+    const renderPicker = () => {
+      dealerPicker.innerHTML = CARDS.map(c => {
+        const red = IS_RED(c);
+        return `<button class="picker-btn dealer-mode ${red ? "red" : ""}" onclick="window.addCardToDealer('${c}')">${c}</button>`;
+      }).join("");
+
+      playerPicker.innerHTML = CARDS.map(c => {
+        const red = IS_RED(c);
+        return `<button class="picker-btn ${red ? "red" : ""}" onclick="window.addCardToPlayer('${c}', '${activeHandId}')">${c}</button>`;
+      }).join("");
+    };
+    renderPicker();
+
+    /* Inicial */
+    renderHands();
+  </script>
+</body>
+</html>
