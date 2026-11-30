@@ -170,7 +170,32 @@
       for (let i = 0; i < 4 && this.fitStage(); i++);
     }
 
+    /* Indicador de apuesta según la cuenta real (equivalente Hi-Lo) */
+    renderBetSignal(c) {
+      const el = document.getElementById('betSignal');
+      if (!el) return;
+      const eq = c.tcEq, s = this.app.settings;
+      const units = c.betUnits(s.spread);
+      let lvl, label, cls;
+      if (eq <= -1.5) { lvl = 0; label = 'Mínima'; cls = 'stop'; }
+      else if (eq < 2) { lvl = 1; label = 'Baja'; cls = 'low'; }
+      else if (eq < 3) { lvl = 2; label = 'Media'; cls = 'mid'; }
+      else if (eq < 4) { lvl = 3; label = 'Alta'; cls = 'high'; }
+      else { lvl = 4; label = 'Fuerte'; cls = 'max'; }
+      const key = lvl + '|' + units + '|' + s.showCount;
+      if (el.dataset.k === key) return;
+      const changed = el.dataset.lvl != null && el.dataset.lvl !== String(lvl);
+      el.dataset.k = key; el.dataset.lvl = lvl;
+      el.className = 'bet-signal ' + cls + (s.showCount ? '' : ' off') + (changed ? ' bump' : '');
+      const bars = [4, 7, 10, 13].map((hh, i) => `<rect x="${i * 4.5}" y="${14 - hh}" width="3" height="${hh}" rx="1" class="${i < Math.max(lvl, 1) && lvl > 0 ? 'on' : ''}"/>`).join('');
+      el.innerHTML = `<svg viewBox="0 0 16.5 14">${bars}</svg><span><b>${label}</b><small>${lvl === 0 ? 'o sal de la mesa' : units + (units === 1 ? ' unidad' : ' unidades')}</small></span>`;
+      el.title = lvl === 0 ? 'Cuenta muy negativa: apuesta lo mínimo o deja de jugar hasta que barajen'
+        : `Apuesta ${label.toLowerCase()}: ${units} × ${s.unit} = ${U.fmt(units * s.unit)}`;
+      if (changed) setTimeout(() => el.classList.remove('bump'), 600);
+    }
+
     renderTop(v) {
+      this.renderBetSignal(v.counter);
       const s = this.app.settings, c = v.counter;
       this.el.top.textContent = v.top;
       this.el.sub.textContent = v.sub || '';

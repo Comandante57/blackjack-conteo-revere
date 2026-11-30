@@ -616,3 +616,39 @@ body.mode-calc .middle { justify-content: safe center; overflow: hidden; }
   body.mode-calc .ins-note { line-height: 1.3; flex: 0 0 auto; }
   body.mode-calc .middle > * { flex-shrink: 0; }
 }
+
+/* ---------------- Indicador de apuesta ---------------- */
+.topbar { position: relative; }
+.bet-signal {
+  position: absolute; left: 22px; top: calc(clamp(14px, 2.6vh, 28px) + 72px);
+  display: flex; align-items: center; gap: 7px; padding: 6px 11px 6px 9px; border-radius: 99px;
+  background: #121212; border: 1px solid #1d1d1d; white-space: nowrap;
+  transition: background .3s, border-color .3s, transform .3s var(--ease);
+}
+.bet-signal svg { width: 17px; height: 14px; flex: 0 0 auto; }
+.bet-signal rect { fill: #333; transition: fill .3s; }
+.bet-signal span { display: flex; flex-direction: column; line-height: 1.05; }
+.bet-signal b { font-size: 12.5px; font-weight: 600; letter-spacing: .02em; }
+.bet-signal small { font-size: 10px; color: #777; }
+.bet-signal.low b { color: #cfcfcf; }
+.bet-signal.low rect.on { fill: #bdbdbd; }
+.bet-signal.mid b { color: #ffd27a; }
+.bet-signal.mid rect.on { fill: #f5b73b; }
+.bet-signal.high b { color: #a7f3c0; }
+.bet-signal.high rect.on { fill: #6ee7a0; }
+.bet-signal.max { background: rgba(74,222,128,.12); border-color: rgba(74,222,128,.35); }
+.bet-signal.max b { color: var(--pos); }
+.bet-signal.max rect.on { fill: var(--pos); }
+.bet-signal.stop { background: rgba(255,112,112,.1); border-color: rgba(255,112,112,.3); }
+.bet-signal.stop b { color: var(--neg); }
+.bet-signal.stop rect { fill: rgba(255,112,112,.35); }
+.bet-signal.off { display: none; }
+.bet-signal.bump { transform: scale(1.12); }
+@media (max-width: 640px) {
+  .bet-signal { left: 14px; top: calc(14px + 62px); padding: 5px 9px 5px 7px; gap: 6px; }
+  .bet-signal b { font-size: 11.5px; }
+  .bet-signal small { font-size: 9.5px; }
+}
+@media (max-width: 640px) and (max-height: 780px) {
+  .bet-signal { top: calc(10px + 56px); }
+}
