@@ -283,6 +283,7 @@
         e.classList.toggle('active', !!h.active);
         e.classList.toggle('inactive', !!h.dim);
         e.classList.toggle('targeted', !!h.targeted);
+        e.classList.toggle('bj', !!h.bj);
         const tv = U.handValue(h.cards).total;
         const tot = e.children[2];
         tot.textContent = h.total;
@@ -350,7 +351,7 @@
       } else if (m.kind === 'result') {
         key = `r|${m.title}|${m.net}|${m.ok}|${m.total}`;
         const cls = m.positive ? 'gold' : m.negative ? 'neg' : 'muted';
-        html = `<div class="result pop"><div class="result-title">${m.title}</div>
+        html = `<div class="result pop"><div class="result-title ${m.bj ? 'bj-title' : ''}">${m.title}</div>
           <div class="result-meta"><span class="${cls}"><i class="coin"></i>${m.net > 0 ? '+' : m.net < 0 ? '−' : ''}${U.fmt(Math.abs(m.net))}</span>
           ${m.total ? `<span class="acc ${m.ok === m.total ? 'ok' : 'bad'}">${svg('double', 'tiny')}${m.ok}/${m.total} correctas</span>` : ''}</div></div>`;
       } else if (m.kind === 'insurance') {
@@ -363,8 +364,20 @@
         if (r && r.dev) html += `<div class="dev-badge">Desviación · ${r.label} con ${v.counter.sys.short} ${r.dev.dir} ${U.signed(r.dev.idx, 0)}</div>`;
       } else if (m.kind === 'calc') {
         const r = m.rec;
-        key = 'c|' + JSON.stringify([m.hole, m.upHidden, r && [r.action, r.reason], m.ana && m.ana.best, m.ana && Object.values(m.ana.ev).map(x => x.toFixed(3)), m.ins && m.ins.take, m.others.length, m.target, m.empty, this.app.settings.hints]);
-        if (m.empty) {
+        key = 'c|' + JSON.stringify([m.bj, m.hole, m.upHidden, r && [r.action, r.reason], m.ana && m.ana.best, m.ana && Object.values(m.ana.ev).map(x => x.toFixed(3)), m.ins && m.ins.take, m.others.length, m.target, m.empty, this.app.settings.hints]);
+        if (m.bj) {
+          const b = m.bj, pay = b.pays >= 1.5 ? '3:2' : '6:5';
+          let line, sub = '';
+          if (b.up == null) { line = `Se paga ${pay}`; sub = 'Introduce la carta que voltea el crupier'; }
+          else if (b.resolved && b.dealerBJ) { line = 'Empate: el crupier también tiene Blackjack'; }
+          else if (b.resolved) { line = `¡Ganas ${pay}! (+${b.pays} unidades por unidad apostada)`; if (this.app.calc.dealer.length < 2) sub = 'Introduce la carta oculta del crupier para el conteo'; }
+          else if (b.up === 11) {
+            line = 'El crupier muestra As: puede empatar';
+            const em = b.evenMoney;
+            if (em) sub = `Dinero parejo: <b>${b.insured ? 'TOMADO' : em.take ? 'TÓMALO' : 'NO conviene'}</b> (dieces ${(em.density * 100).toFixed(1)}%)`;
+          } else { line = 'El crupier muestra 10: si tiene As es empate'; sub = 'Introduce su carta oculta'; }
+          html = `<div class="bj-title pop">¡Blackjack!</div><div class="bj-line">${line}</div>${sub ? `<div class="caption">${sub}</div>` : ''}`;
+        } else if (m.empty) {
           html = `<div class="prompt mid">Introduce las cartas</div>
             <div class="howto">
               <div><span>Teclado</span><kbd>2</kbd>–<kbd>9</kbd> &nbsp; <kbd>0</kbd> <kbd>J</kbd> <kbd>Q</kbd> <kbd>K</kbd> = 10 &nbsp; <kbd>A</kbd> = As</div>
@@ -382,7 +395,7 @@
           html = `<div class="caption">${m.target === 'dealer' ? (m.upHidden ? 'El crupier voltea su primera carta: introdúcela' : m.hole ? 'El crupier voltea su carta oculta: introdúcela' : 'Introduce las cartas del crupier')
               : m.upHidden ? 'Introduce tu segunda carta (la del crupier está boca abajo)' : m.target === 'table' ? 'Introduce las cartas de los demás jugadores' : 'Introduce tus cartas'}</div>`;
         }
-        if (m.ins) html += `<div class="ins-note ${m.ins.take ? 'yes' : ''}">Seguro: <b>${m.ins.take ? 'TOMAR' : 'NO tomar'}</b><span class="ins-long"> · ${m.ins.reason}</span><span class="ins-short"> · dieces ${(m.ins.density * 100).toFixed(1)}% ${m.ins.take ? '>' : '≤'} 33.3%</span></div>`;
+        if (m.ins && !m.bj) html += `<div class="ins-note ${m.ins.take ? 'yes' : ''}">Seguro: <b>${m.ins.take ? 'TOMAR' : 'NO tomar'}</b><span class="ins-long"> · ${m.ins.reason}</span><span class="ins-short"> · dieces ${(m.ins.density * 100).toFixed(1)}% ${m.ins.take ? '>' : '≤'} 33.3%</span></div>`;
       }
       if (key !== this.midKey) {
         this.midKey = key;

@@ -342,7 +342,7 @@
       if (this.insurance && dBJ && net >= 0 && this.hands[0].outcome.kind !== 'push') title = 'El seguro paga';
 
       const ok = this.roundLog.filter(x => x.ok).length;
-      this.result = { title, net, ok, total: this.roundLog.length, positive: net > 0, negative: net < 0 };
+      this.result = { bj: this.hands.length === 1 && this.hands[0].outcome.kind === 'bj', title, net, ok, total: this.roundLog.length, positive: net > 0, negative: net < 0 };
       this.state = 'over';
       if (net > 0) this.app.audio.win();
       this.app.saveProfile();
@@ -378,7 +378,7 @@
       const dealerVisible = this.dealer.filter(c => c.faceUp);
       const multi = this.hands.length > 1;
       const hands = this.hands.map((h, i) => ({
-        id: h.id, cards: h.cards, total: U.totalText(h.cards), bet: h.bet, doubled: h.doubled,
+        id: h.id, cards: h.cards, total: U.totalText(h.cards), bet: h.bet, doubled: h.doubled, bj: this.isNatural(h),
         active: multi && st === 'player' && i === this.active,
         dim: multi && st === 'player' && i !== this.active,
         tag: st === 'over' && multi && h.outcome ? outcomeTag(h.outcome) : (h.surrendered ? { text: 'Rendida', kind: 'muted' } : null)

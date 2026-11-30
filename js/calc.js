@@ -91,9 +91,20 @@
       this.emit();
     }
 
+    /* Blackjack natural: As + carta de 10 en tus dos primeras cartas (sin separar) */
+    isNatural(h = this.hands[0]) {
+      return !!h && this.hands.length === 1 && !h.fromSplit && h.cards.length === 2 && U.handValue(h.cards).total === 21;
+    }
+
     afterAdd(where) {
-      if (!this.s.autoFlow) return;
       const h0 = this.hands[0];
+      if (where === 'player' && this.isNatural(h0) && !h0.done) {
+        h0.done = true;
+        this.app.audio.win();
+        if (this.s.autoFlow) this.target = 'dealer'; // falta voltear / revelar al crupier
+        return;
+      }
+      if (!this.s.autoFlow) return;
       if (this.hands.length === 1) {
         if (where === 'player' && h0.cards.length === 1 && this.dealer.length === 0) { this.target = 'player'; return; }
         if (where === 'player' && h0.cards.length === 2 && this.dealer.length === 0) { this.target = 'dealer'; return; }
@@ -124,7 +135,7 @@
         double: n === 2 && !h.done && !h.splitAces && (!h.fromSplit || this.s.das),
         split: n === 2 && !h.done && h.cards[0].v === h.cards[1].v && this.hands.length < 4 && !h.splitAces,
         surrender: this.s.surrender && n === 2 && !h.done && this.hands.length === 1 && !h.fromSplit,
-        insurance: n === 2 && !h.done && this.hands.length === 1 && this.dealer.length === 1 && this.dealer[0].v === 11
+        insurance: n === 2 && (!h.done || this.isNatural(h)) && this.hands.length === 1 && this.dealer.length === 1 && this.dealer[0].v === 11
       };
     }
 
@@ -226,6 +237,19 @@
       return { tc: this.counter.tc, scale: this.counter.sys.scale, sys: this.counter.sys.short, rules: this.app.rules };
     }
 
+    bjInfo() {
+      if (!this.isNatural()) return null;
+      const up = this.dealer[0];
+      const two = this.dealer.slice(0, 2);
+      const dealerBJ = two.length === 2 && U.handValue(two).total === 21;
+      const ins = up && up.v === 11 && this.dealer.length === 1 ? BJ.Strategy.insurance(this.counter, this.counter.sys.scale, this.counter.sys.short) : null;
+      return {
+        pays: this.s.bjPays, up: up ? up.v : null, dealerBJ,
+        resolved: this.dealer.length >= 2 || (up && up.v < 10),
+        evenMoney: ins, insured: !!this.hands[0].insured
+      };
+    }
+
     view() {
       const up = this.dealer[0];
       const h = this.hand;
@@ -245,7 +269,8 @@
         active: multi && i === this.active,
         dim: multi && i !== this.active,
         targeted: this.target === 'player' && i === this.active,
-        tag: x.surrendered ? { text: 'Rendida', kind: 'muted' } : x.insured && !x.done ? { text: 'Asegurada', kind: 'muted' } : x.doubled ? { text: 'Doblada', kind: 'muted' } : x.done ? { text: 'Plantada', kind: 'muted' } : null,
+        bj: this.isNatural(x),
+        tag: this.isNatural(x) ? { text: 'Blackjack', kind: 'win' } : x.surrendered ? { text: 'Rendida', kind: 'muted' } : x.insured && !x.done ? { text: 'Asegurada', kind: 'muted' } : x.doubled ? { text: 'Doblada', kind: 'muted' } : x.done ? { text: 'Plantada', kind: 'muted' } : null,
         index: i
       }));
       const dTotal = U.handValue(this.dealer).total;
@@ -264,7 +289,7 @@
         hands,
         others: this.others,
         target: this.target,
-        middle: { kind: 'calc', rec, ana, ins, others: this.others, target: this.target, hole: this.holePending, upHidden: this.upPending, empty: !this.dealer.length && !h.cards.length },
+        middle: { kind: 'calc', bj: this.bjInfo(), rec, ana, ins, others: this.others, target: this.target, hole: this.holePending, upHidden: this.upPending, empty: !this.dealer.length && !h.cards.length },
         controls: { kind: 'calc', avail, rec: this.s.hints && rec ? rec.action : null, target: this.target,
           insRec: this.s.hints && ins && ins.take && !h.insured, insured: !!(h && h.insured) },
         rec, ana, ins
