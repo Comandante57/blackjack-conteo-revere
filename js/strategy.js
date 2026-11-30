@@ -152,7 +152,7 @@
     return {
       take, density: d, idx: Math.round(3 * scale),
       ev: 0.5 * (3 * d - 1),
-      reason: `Densidad de dieces ${(d * 100).toFixed(1)}% ${take ? '>' : '≤'} 33,3% · índice ${sys} ≥ ${Math.round(3 * scale)}`
+      reason: `Densidad de dieces ${(d * 100).toFixed(1)}% ${take ? '>' : '≤'} 33.3% · índice ${sys} ≥ ${Math.round(3 * scale)}`
     };
   }
 

@@ -167,7 +167,7 @@
       this.renderControls(v);
       this.renderRails(v);
       this.gcCards(v);
-      this.fitStage();
+      for (let i = 0; i < 4 && this.fitStage(); i++);
     }
 
     renderTop(v) {
@@ -285,13 +285,14 @@
       if (this._fitKey !== key) { this._fitKey = key; this._fitCw = null; st.style.removeProperty('--cw'); }
       const mid = this.el.middle;
       const over = Math.max(st.scrollHeight - st.clientHeight, mid.scrollHeight - mid.clientHeight);
-      if (over <= 1) return;
+      if (over <= 1) return false;
       const cur = this._fitCw || parseFloat(getComputedStyle(st).getPropertyValue('--cw')) ||
         (this.el.players.querySelector('.card') || {}).offsetWidth || 80;
       const next = Math.max(38, Math.floor(cur - over / 2.7 - 2));
-      if (next >= cur) return;
+      if (next >= cur) return false;
       this._fitCw = next;
       st.style.setProperty('--cw', next + 'px');
+      return true;
     }
 
     gcCards(v) {
@@ -356,7 +357,7 @@
           html = `<div class="caption">${m.target === 'dealer' ? (m.upHidden ? 'El crupier voltea su primera carta: introdúcela' : m.hole ? 'El crupier voltea su carta oculta: introdúcela' : 'Introduce las cartas del crupier')
               : m.upHidden ? 'Introduce tu segunda carta (la del crupier está boca abajo)' : m.target === 'table' ? 'Introduce las cartas de los demás jugadores' : 'Introduce tus cartas'}</div>`;
         }
-        if (m.ins) html += `<div class="ins-note ${m.ins.take ? 'yes' : ''}">Seguro: <b>${m.ins.take ? 'TOMAR' : 'NO tomar'}</b> · ${m.ins.reason}</div>`;
+        if (m.ins) html += `<div class="ins-note ${m.ins.take ? 'yes' : ''}">Seguro: <b>${m.ins.take ? 'TOMAR' : 'NO tomar'}</b><span class="ins-long"> · ${m.ins.reason}</span><span class="ins-short"> · dieces ${(m.ins.density * 100).toFixed(1)}% ${m.ins.take ? '>' : '≤'} 33.3%</span></div>`;
       }
       if (key !== this.midKey) {
         this.midKey = key;

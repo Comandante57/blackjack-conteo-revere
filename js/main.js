@@ -62,6 +62,9 @@
       this.ui = new BJ.UI(this);
       this.bindKeys();
       window.addEventListener('resize', () => this.render());
+      // Al cargar la tipografía cambian las alturas: volver a ajustar
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { this.ui._fitKey = null; this.render(); });
+      window.addEventListener('load', () => { this.ui._fitKey = null; this.render(); });
       window.addEventListener('beforeunload', () => this.saveProfile());
       this.ui.render();
     }
